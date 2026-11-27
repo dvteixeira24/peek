@@ -1,3 +1,8 @@
+> **Historical note:** this is the changelog of the original Peek Linux
+> application, kept for reference. This repository contains a Windows-only port;
+> the Linux features and fixes listed here may not exist on Windows, and the
+> port's version follows the last upstream release, 1.5.1.
+
 # Version 1.6.0 - unreleased
 - feat: Add support for GNOME 40+ (#910)
 - feat: Add sound capture settings

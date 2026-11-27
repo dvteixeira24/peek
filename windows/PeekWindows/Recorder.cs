@@ -24,9 +24,7 @@ internal static class Ffmpeg
         {
             foreach (var extension in extensions.Prepend(""))
             {
-                var candidate = Path.Combine(directory.Trim('"'), name + extension.ToLowerInvariant());
-                if (File.Exists(candidate)) return candidate;
-                candidate = Path.Combine(directory.Trim('"'), name + extension.ToUpperInvariant());
+                var candidate = Path.Combine(directory.Trim('"'), name + extension);
                 if (File.Exists(candidate)) return candidate;
             }
         }
@@ -100,8 +98,8 @@ internal static class Ffmpeg
 
 /// <summary>
 /// Records a screen area with FFmpeg's gdigrab input and post processes it to
-/// GIF, APNG or WebM. Mirrors src/recording/base-screen-recorder.vala,
-/// ffmpeg-screen-recorder.vala and src/post-processing/*.vala.
+/// GIF, APNG or WebM. Mirrors the original Linux recorder and post-processing
+/// pipeline.
 /// </summary>
 public sealed class Recorder
 {
@@ -123,8 +121,6 @@ public sealed class Recorder
     }
 
     public bool IsRecording { get; private set; }
-
-    public bool IsRendering { get; private set; }
 
     /// <summary>True when <see cref="StopAsync"/> started a post processing run.</summary>
     public bool HasPendingRender => pendingRender != null;
@@ -212,8 +208,8 @@ public sealed class Recorder
             return Task.FromResult<string?>(null);
         }
 
-        // Like src/recording/base-screen-recorder.vala: recordings shorter than
-        // a second are discarded instead of being saved.
+        // Like the original: recordings shorter than a second are discarded
+        // instead of being saved.
         if (ElapsedSeconds <= 0)
         {
             Cancel();
@@ -257,7 +253,6 @@ public sealed class Recorder
         renderProcess = null;
         StopProcess(render);
 
-        IsRendering = false;
         pendingRender?.TrySetResult(null);
         pendingRender = null;
 
@@ -317,7 +312,6 @@ public sealed class Recorder
 
     private async Task FinalizeAsync(TaskCompletionSource<string?> completion)
     {
-        IsRendering = true;
         var input = intermediate;
         try
         {
@@ -344,7 +338,6 @@ public sealed class Recorder
         }
         finally
         {
-            IsRendering = false;
             pendingRender = null;
             renderProcess = null;
         }

@@ -343,7 +343,6 @@ public sealed class PeekNumberBox : Control
     private int value;
     private int minimum;
     private int maximum = 100;
-    private int increment = 1;
     private int hoverStep = -1;
     private bool pressedStep;
 
@@ -398,12 +397,6 @@ public sealed class PeekNumberBox : Control
             maximum = Math.Max(value, minimum);
             SetValue(this.value, true);
         }
-    }
-
-    public int Increment
-    {
-        get => increment;
-        set => increment = Math.Max(1, value);
     }
 
     protected override void OnLayout(LayoutEventArgs levent)
@@ -503,7 +496,7 @@ public sealed class PeekNumberBox : Control
         if (step >= 0)
         {
             pressedStep = true;
-            Step(step == 0 ? increment : -increment);
+            Step(step == 0 ? 1 : -1);
             Invalidate();
             return;
         }
@@ -525,7 +518,7 @@ public sealed class PeekNumberBox : Control
 
     protected override void OnMouseWheel(MouseEventArgs e)
     {
-        Step(e.Delta > 0 ? increment : -increment);
+        Step(e.Delta > 0 ? 1 : -1);
         base.OnMouseWheel(e);
     }
 
@@ -576,11 +569,11 @@ public sealed class PeekNumberBox : Control
         switch (e.KeyCode)
         {
             case Keys.Up:
-                Step(increment);
+                Step(1);
                 e.SuppressKeyPress = true;
                 break;
             case Keys.Down:
-                Step(-increment);
+                Step(-1);
                 e.SuppressKeyPress = true;
                 break;
             case Keys.Enter:
@@ -592,7 +585,7 @@ public sealed class PeekNumberBox : Control
 
     private void OnInputWheel(object? sender, MouseEventArgs e)
     {
-        Step(e.Delta > 0 ? increment : -increment);
+        Step(e.Delta > 0 ? 1 : -1);
     }
 }
 
@@ -621,8 +614,6 @@ public sealed class PeekSelect : Control
     }
 
     public event EventHandler? SelectedIndexChanged;
-
-    public IReadOnlyList<string> Items => items;
 
     public int SelectedIndex
     {

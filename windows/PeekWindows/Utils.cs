@@ -5,7 +5,7 @@ namespace Peek;
 
 public static class Utils
 {
-    /// <summary>Formats seconds as MM:SS like src/utils.vala.</summary>
+    /// <summary>Formats seconds as MM:SS like the original.</summary>
     public static string FormatTime(long seconds) => $"{seconds / 60:00}:{seconds % 60:00}";
 
     /// <summary>

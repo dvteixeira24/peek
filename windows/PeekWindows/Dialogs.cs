@@ -12,8 +12,8 @@ public static class ErrorDialog
 }
 
 /// <summary>
-/// Preferences, mirroring src/ui/preferences-dialog.vala and the keys of the
-/// GSettings schema. Changes are applied immediately.
+/// Preferences, mirroring the original Linux dialog and its settings keys.
+/// Changes are applied immediately.
 /// </summary>
 public sealed class PreferencesForm : Form
 {
@@ -231,7 +231,7 @@ public sealed class PreferencesForm : Form
             Maximum = maximum,
             Width = D(120),
         };
-        input.Value = Math.Clamp(value, minimum, maximum);
+        input.Value = value;
         input.ValueChanged += (_, _) => changed(input.Value);
         return input;
     }
@@ -333,8 +333,6 @@ public sealed class SetSizeDialog : Form
 
         Controls.Add(SizeLabel("Width", D(32)));
         Controls.Add(SizeLabel("Height", D(76)));
-        widthInput.Location = new Point(D(174), D(24));
-        heightInput.Location = new Point(D(174), D(68));
         Controls.Add(widthInput);
         Controls.Add(heightInput);
 
@@ -386,7 +384,7 @@ public sealed class SetSizeDialog : Form
         Minimum = 1,
         Maximum = 10000,
         Width = D(120),
-        Value = Math.Clamp(value, 1, 10000),
+        Value = value,
         Location = new Point(D(174), top),
     };
 

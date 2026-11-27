@@ -5,12 +5,10 @@ recorder. It keeps the original workflow: place the Peek window over the area
 you want to record, press **Record**, then **Stop** — the recording is converted
 to GIF, APNG or WebM and you choose where to save it.
 
-The Linux application in this repository is written in Vala, GTK+ 3 and talks to
-X11 (x11grab capture, X window shapes for the transparent recording area,
-libkeybinder for the global shortcut, D-Bus for desktop integration). None of
-that runs on Windows, so this folder is a native port written in C# on WinForms
-and .NET 8. The user interface, workflow, defaults and settings mirror the GTK
-version; capture and encoding still use FFmpeg, exactly like the original.
+This is the only application in this repository: C# on WinForms and .NET 8,
+using FFmpeg for capture and encoding. The user interface, workflow, defaults
+and settings mirror the original Vala/GTK Linux application, which is not part
+of this repository; the known differences are listed below.
 
 ## Requirements
 
@@ -58,8 +56,8 @@ the dialog is open, then the file is copied to the chosen location.
 
 Everything below the header bar is cut out of the window, so the recording
 area is not part of the window: clicks go to the application underneath and the
-capture contains only that application, never Peek's own chrome. Like the GTK
-version, moving or resizing the window during a recording cancels it.
+capture contains only that application, never Peek's own chrome. Like the
+original, moving or resizing the window during a recording cancels it.
 
 Menu entries:
 
@@ -72,27 +70,11 @@ Menu entries:
 The format button next to **Record** switches between GIF, APNG and WebM.
 
 Settings are stored in `%APPDATA%\Peek\settings.json`, temporary recordings in
-`%LOCALAPPDATA%\Peek\cache`, the equivalents of the GTK version's GSettings
-schema (`data/com.uploadedlobster.peek.gschema.xml`) and cache directory. The
-defaults match the schema: GIF, 10 fps, no downsampling, three second start
-delay, mouse cursor captured, dark theme, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd>,
-file name format `Peek %Y-%m-%d %H-%M`.
-
-## How the port maps to the original
-
-| Linux (Vala/GTK) | Windows (C#/WinForms) |
-| --- | --- |
-| `recording/ffmpeg-screen-recorder.vala` — `ffmpeg -f x11grab -i DISPLAY+X,Y` | `Recorder.cs` — `ffmpeg -f gdigrab -offset_x X -offset_y Y -video_size WxH -i desktop` |
-| `recording/cli-screen-recorder.vala` — `q` on stdin to stop FFmpeg | same: `q` on FFmpeg's stdin |
-| `post-processing/ffmpeg-post-processor.vala` — palettegen/paletteuse GIF | same two-pass FFmpeg pipeline |
-| `recording/ffmpeg.vala` — WebM/VP9 output parameters | same VP9 parameters |
-| `ui/application-window.vala` — the window *is* the recording area, transparent hole, always on top, size indicator, timer, start delay, cancel on move | `MainForm.cs` — window region with a hole, `TopMost`, same states and behaviour |
-| `GtkHelper.create_region_from_widget` plus input shapes — clicks pass through the transparent area | the hole is not part of the window region, so clicks reach the recorded application |
-| `libkeybinder` global shortcut | `RegisterHotKey`, editable in the preferences |
-| GSettings schema defaults and keys | `Settings.cs`, same defaults and `settings.json` |
-| GtkAboutDialog, preferences and window size dialogs | `Dialogs.cs` |
-| `data/icons/com.uploadedlobster.peek.svg` | `peek.ico` (a Windows rendition of the record mark) |
-| GNOME Shell / Wayland recorders | not applicable on Windows |
+`%LOCALAPPDATA%\Peek\cache`, the equivalents of the original GSettings schema
+and cache directory. The defaults match the original: GIF, 10 fps, no
+downsampling, three second start delay, mouse cursor captured, dark theme,
+<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd>, file name format
+`Peek %Y-%m-%d %H-%M`.
 
 ## Visual design
 
@@ -107,7 +89,7 @@ their frame follows the theme.
 
 ## Known differences
 
-- **Sound** is not captured. The GTK version only supported PulseAudio input for
+- **Sound** is not captured. The original only supported PulseAudio input for
   WebM and there is no equivalent on Windows without a virtual audio device; the
   preference is hidden.
 - **gifski** post-processing is not used; the FFmpeg palette pipeline of the
@@ -117,9 +99,9 @@ their frame follows the theme.
   in Explorer instead.
 - **Command line control** of a running instance (`-s`, `-p`, `-t`, D-Bus) is
   not implemented. Every window has its own recording; the global shortcut
-  toggles all open windows, like the GTK version. `--version` and `--selftest`
+  toggles all open windows, like the original. `--version` and `--selftest`
   exist.
-- The window chrome is drawn by the port to look like Peek's GTK header bar;
+- The window chrome is drawn by the port to look like the original header bar;
   dialogs use native Windows chrome.
 - gettext translations are not wired up yet; the interface is English.
 - If another application already owns the configured shortcut, registration

@@ -1,10 +1,9 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace Peek;
 
 /// <summary>
-/// Output formats of the original Peek (src/defaults.vala).
+/// Output formats of the original Peek.
 /// </summary>
 public enum OutputFormat
 {
@@ -31,10 +30,12 @@ public static class OutputFormatExtensions
 }
 
 /// <summary>
-/// Persistent settings, mirroring data/com.uploadedlobster.peek.gschema.xml.
+/// Persistent settings, mirroring the original GSettings keys.
 /// </summary>
 public sealed class Settings
 {
+    private const string DefaultFileName = "Peek %Y-%m-%d %H-%M";
+
     public static Settings Instance { get; private set; } = new();
 
     public static event Action? Changed;
@@ -47,9 +48,7 @@ public sealed class Settings
 
     // User interface
     public bool OpenFileManagerAfterSaving { get; set; }
-    public bool ShowNotificationAfterSaving { get; set; } = true;
-    public int SizeIndicatorDelay { get; set; } = 1600;
-    public string DefaultFileNameFormat { get; set; } = "Peek %Y-%m-%d %H-%M";
+    public string DefaultFileNameFormat { get; set; } = DefaultFileName;
     public bool PreferDarkTheme { get; set; } = true;
 
     // Global keybinding, e.g. "Ctrl+Alt+R"
@@ -61,7 +60,6 @@ public sealed class Settings
     public int Framerate { get; set; } = 10;
     public int Downsample { get; set; } = 1;
     public bool CaptureMouse { get; set; } = true;
-    public bool CaptureSound { get; set; } = false;
 
     // Persisted state
     public int WindowX { get; set; } = -1;
@@ -114,10 +112,9 @@ public sealed class Settings
         Framerate = Math.Clamp(Framerate, 1, 60);
         Downsample = Math.Clamp(Downsample, 1, 4);
         StartDelay = Math.Clamp(StartDelay, 0, 60);
-        SizeIndicatorDelay = Math.Clamp(SizeIndicatorDelay, 100, 60000);
         if (string.IsNullOrWhiteSpace(DefaultFileNameFormat))
         {
-            DefaultFileNameFormat = "Peek %Y-%m-%d %H-%M";
+            DefaultFileNameFormat = DefaultFileName;
         }
         if (WindowWidth < 60) WindowWidth = 500;
         if (WindowHeight < 60) WindowHeight = 300;

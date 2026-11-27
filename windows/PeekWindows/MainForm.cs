@@ -4,10 +4,10 @@ using System.Runtime.InteropServices;
 namespace Peek;
 
 /// <summary>
-/// The Peek window. Like the GTK version (src/ui/application-window.vala) the
-/// window itself is the viewfinder: everything below the header bar is cut out
-/// of the window region, so the recorded application stays visible and
-/// clickable, and the capture area is exactly that hole.
+/// The Peek window. Like the original Linux version the window itself is the
+/// viewfinder: everything below the header bar is cut out of the window region,
+/// so the recorded application stays visible and clickable, and the capture
+/// area is exactly that hole.
 /// </summary>
 public sealed class MainForm : Form
 {
@@ -409,7 +409,7 @@ public sealed class MainForm : Form
         if (width <= D(80)) return;
 
         var padding = D(8);
-        var height = D(32);
+        var height = D(Ui.ControlHeight);
         var y = (header.Height - height) / 2;
 
         var right = width - padding;
