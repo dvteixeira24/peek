@@ -35,6 +35,7 @@ public sealed class MainForm : Form
     private const int SmallWindowSize = 400;
     private const int HeaderHeightLogical = 46;
     private const int FrameLogical = 6;
+    private const int WindowRadiusLogical = 10;
 
     [DllImport("user32.dll")]
     private static extern bool ReleaseCapture();
@@ -61,7 +62,7 @@ public sealed class MainForm : Form
     private readonly PeekButton formatButton = new()
     {
         Icon = PeekIcon.Chevron,
-        Variant = PeekButtonVariant.Ghost,
+        Variant = PeekButtonVariant.Accent,
         IconLogicalSize = 12,
     };
     private readonly PeekButton menuButton = new()
@@ -106,6 +107,7 @@ public sealed class MainForm : Form
             | ControlStyles.OptimizedDoubleBuffer
             | ControlStyles.AllPaintingInWmPaint, true);
 
+        StyleTooltip();
         BuildHeader();
         ApplyGeometry();
         ApplyRegion();
@@ -154,6 +156,11 @@ public sealed class MainForm : Form
 
     private int FrameWidth => D(FrameLogical);
 
+    private int WindowRadius => D(WindowRadiusLogical);
+
+    /// <summary>True while a countdown or recording owns the capture area.</summary>
+    private bool IsRecording => state is State.CountingDown or State.Recording;
+
     /// <summary>The recording area in client coordinates: the window minus the chrome.</summary>
     private Rectangle HoleRect()
     {
@@ -175,6 +182,33 @@ public sealed class MainForm : Form
             SystemInformation.VirtualScreen);
     }
 
+    private void StyleTooltip()
+    {
+        tooltip.OwnerDraw = true;
+        tooltip.Popup += (_, e) =>
+        {
+            var text = e.AssociatedControl == null
+                ? ""
+                : tooltip.GetToolTip(e.AssociatedControl);
+            var size = TextRenderer.MeasureText(text, Ui.Body(),
+                new Size(int.MaxValue, int.MaxValue),
+                TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+            e.ToolTipSize = new Size(size.Width + D(18), size.Height + D(10));
+        };
+        tooltip.Draw += (_, e) =>
+        {
+            var theme = Theme.Current;
+            e.Graphics.Clear(theme.Chrome);
+            using var border = new Pen(theme.Border);
+            e.Graphics.DrawRectangle(border, 0, 0,
+                e.Bounds.Width - 1, e.Bounds.Height - 1);
+            TextRenderer.DrawText(e.Graphics, e.ToolTipText, Ui.Body(),
+                Rectangle.Inflate(e.Bounds, -D(8), 0), theme.Text,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter
+                | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+        };
+    }
+
     private void BuildHeader()
     {
         header.Dock = DockStyle.Top;
@@ -184,15 +218,16 @@ public sealed class MainForm : Form
         header.MouseDown += OnHeaderMouseDown;
         Controls.Add(header);
 
-        recordButton.Font = Ui.Body(9f, FontStyle.Bold);
-        stopButton.Font = Ui.Body(9f, FontStyle.Bold);
-
         AddHeaderButton(recordButton, "Start recording");
         AddHeaderButton(stopButton, "Stop recording");
         AddHeaderButton(formatButton, "Choose the output format");
         AddHeaderButton(menuButton, "Menu");
         AddHeaderButton(minimizeButton, "Minimize");
         AddHeaderButton(closeButton, "Close");
+
+        // The split segments overlap by a pixel; paint the format segment on
+        // top so the shared edge has no antialiased seam.
+        formatButton.BringToFront();
 
         stopButton.Visible = false;
 
@@ -242,7 +277,8 @@ public sealed class MainForm : Form
         if (!IsHandleCreated) return;
         if (ClientSize.Width <= 2 || ClientSize.Height <= 2) return;
 
-        var ring = new Region(ClientRectangle);
+        using var outer = Ui.RoundedRect(ClientRectangle, WindowRadius);
+        var ring = new Region(outer);
         using (var hole = new Region(HoleRect()))
         {
             ring.Exclude(hole);
@@ -259,12 +295,9 @@ public sealed class MainForm : Form
         base.OnPaint(e);
 
         var g = e.Graphics;
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        Ui.Stroke(g, new Rectangle(0, 0, Width - 1, Height - 1), WindowRadius, theme.BorderStrong);
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
-
-        using (var outer = new Pen(theme.BorderStrong))
-        {
-            g.DrawRectangle(outer, 0, 0, Width - 1, Height - 1);
-        }
 
         // Hairline where the chrome meets the recording area, so the capture
         // region reads as a deliberate frame instead of a cut-out gap.
@@ -278,9 +311,22 @@ public sealed class MainForm : Form
     private void OnHeaderPaint(object? sender, PaintEventArgs e)
     {
         var graphics = e.Graphics;
+
+        // The header covers the form's top border, so the rounded top edge is
+        // redrawn here, including the frame's vertical sides inside the header.
+        graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        var outline = new Rectangle(0, 0, header.Width - 1, header.Height + WindowRadius);
+        using (var path = Ui.RoundedRect(outline, WindowRadius,
+            Corners.TopLeft | Corners.TopRight))
         using (var border = new Pen(theme.BorderStrong))
         {
-            graphics.DrawLine(border, 0, header.Height - 1, header.Width, header.Height - 1);
+            graphics.DrawPath(border, path);
+        }
+
+        graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
+        using (var divider = new Pen(theme.Border))
+        {
+            graphics.DrawLine(divider, 0, header.Height - 1, header.Width, header.Height - 1);
         }
 
         var left = ((formatButton.Visible ? formatButton : recordButton.Visible ? recordButton : null)?.Right ?? 0) + D(14);
@@ -292,7 +338,7 @@ public sealed class MainForm : Form
 
         if (stateText != null)
         {
-            var statusFont = stateText.Length <= 2
+            var statusFont = stateText.Length <= 5
                 ? Ui.Display(12f, FontStyle.Bold)
                 : Ui.Body(10f, FontStyle.Bold);
             TextRenderer.DrawText(graphics, stateText, statusFont, bounds, theme.Text,
@@ -302,7 +348,7 @@ public sealed class MainForm : Form
         }
 
         var hole = HoleRect();
-        var sizeText = $"{hole.Width} x {hole.Height}";
+        var sizeText = $"{hole.Width} \u00d7 {hole.Height}";
         var sizeFont = Ui.Body(9f, FontStyle.Bold);
         var hintFont = Ui.Body(9f);
         var hint = settings.KeybindingToggleRecording;
@@ -359,7 +405,8 @@ public sealed class MainForm : Form
 
     private void OnHeaderMouseDown(object? sender, MouseEventArgs e)
     {
-        if (e.Button != MouseButtons.Left) return;
+        // Moving the window would cancel the recording.
+        if (e.Button != MouseButtons.Left || IsRecording) return;
         ReleaseCapture();
         SendMessage(Handle, WmNclbuttondown, HtCaption, IntPtr.Zero);
     }
@@ -369,6 +416,10 @@ public sealed class MainForm : Form
         base.WndProc(ref m);
 
         if (m.Msg != WmNchittest || m.Result.ToInt32() != HtClient) return;
+
+        // Resizing the frame would cancel the recording, so the chrome keeps the
+        // default hit test and no resize handle appears.
+        if (IsRecording) return;
 
         var screenPoint = new Point(
             (short)(m.LParam.ToInt64() & 0xFFFF),
@@ -420,10 +471,14 @@ public sealed class MainForm : Form
         menuButton.Bounds = new Rectangle(right - D(36), y, D(36), height);
 
         var x = padding;
+        var split = recordButton.Visible && formatButton.Visible;
+        recordButton.Corners = split ? Corners.TopLeft | Corners.BottomLeft : Corners.All;
+        formatButton.Corners = split ? Corners.TopRight | Corners.BottomRight : Corners.All;
+
         if (recordButton.Visible)
         {
             recordButton.Bounds = new Rectangle(x, y, ButtonWidth(recordButton), height);
-            x = recordButton.Right + D(6);
+            x = recordButton.Right + D(split ? 0 : 6);
         }
 
         if (stopButton.Visible)
@@ -434,7 +489,10 @@ public sealed class MainForm : Form
 
         if (formatButton.Visible)
         {
-            formatButton.Bounds = new Rectangle(x, y, D(34), height);
+            // Overlap the label segment by one pixel so the two fills meet
+            // without a hairline; keep the outer edge in the same place.
+            formatButton.Bounds = new Rectangle(
+                split ? x - D(1) : x, y, D(split ? 27 : 34), height);
         }
     }
 

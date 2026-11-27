@@ -38,7 +38,7 @@ public sealed class PreferencesForm : Form
         BackColor = theme.Window;
         ForeColor = theme.Text;
         Font = Ui.Body();
-        Padding = new Padding(D(20));
+        Padding = new Padding(D(24));
 
         column = new FlowLayoutPanel
         {
@@ -48,6 +48,9 @@ public sealed class PreferencesForm : Form
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             BackColor = theme.Window,
         };
+        // Padding on the form only sizes the window; a positioned child still
+        // sits at the origin, so the column keeps the same inset itself.
+        column.Location = new Point(D(24), D(24));
         Controls.Add(column);
 
         hotkeyValue = new KeyChip
@@ -103,7 +106,7 @@ public sealed class PreferencesForm : Form
         var footer = new Panel
         {
             Width = D(RowWidthLogical),
-            Height = D(46),
+            Height = D(Ui.ControlHeight),
             Margin = new Padding(0, 18, 0, 0),
             BackColor = theme.Window,
         };
@@ -255,10 +258,10 @@ public sealed class PreferencesForm : Form
         {
             Text = title,
             AutoSize = true,
-            Font = Ui.Body(9.5f, FontStyle.Bold),
+            Font = Ui.Body(10f, FontStyle.Bold),
             ForeColor = theme.Text,
             BackColor = theme.Window,
-            Margin = new Padding(0, column.Controls.Count == 0 ? 0 : 20, 0, 8),
+            Margin = new Padding(0, column.Controls.Count == 0 ? 0 : D(26), 0, D(8)),
         };
         column.Controls.Add(label);
     }
@@ -331,8 +334,8 @@ public sealed class SetSizeDialog : Form
         widthInput = SizeInput(width, D(24));
         heightInput = SizeInput(height, D(68));
 
-        Controls.Add(SizeLabel("Width", D(32)));
-        Controls.Add(SizeLabel("Height", D(76)));
+        Controls.Add(SizeLabel("Width", D(24)));
+        Controls.Add(SizeLabel("Height", D(68)));
         Controls.Add(widthInput);
         Controls.Add(heightInput);
 
@@ -360,6 +363,9 @@ public sealed class SetSizeDialog : Form
         };
         accept.Click += (_, _) =>
         {
+            // Enter presses AcceptButton before the field's Leave commits the typed text.
+            widthInput.Commit();
+            heightInput.Commit();
             ResultWidth = widthInput.Value;
             ResultHeight = heightInput.Value;
             DialogResult = DialogResult.OK;
@@ -383,17 +389,17 @@ public sealed class SetSizeDialog : Form
     {
         Minimum = 1,
         Maximum = 10000,
-        Width = D(120),
+        Width = D(160),
         Value = value,
-        Location = new Point(D(174), top),
+        Location = new Point(ClientSize.Width - D(24) - D(160), top),
     };
 
     private Label SizeLabel(string text, int top) => new()
     {
         Text = text,
         AutoSize = false,
-        Width = D(140),
-        Height = D(24),
+        Width = D(156),
+        Height = D(Ui.ControlHeight),
         ForeColor = Theme.Current.Text,
         BackColor = Theme.Current.Window,
         TextAlign = ContentAlignment.MiddleLeft,

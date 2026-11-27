@@ -53,6 +53,9 @@ public sealed class PeekButton : Button
 
     public int RadiusLogical { get; set; } = Ui.Radius;
 
+    /// <summary>Rounded corners; a split control rounds only its outer edge.</summary>
+    public Corners Corners { get; set; } = Corners.All;
+
     protected override void OnMouseEnter(EventArgs e)
     {
         hover = true;
@@ -114,12 +117,12 @@ public sealed class PeekButton : Button
 
         if (fill.HasValue)
         {
-            Ui.Fill(g, bounds, radius, fill.Value);
+            Ui.Fill(g, bounds, radius, fill.Value, Corners);
         }
 
         if (border.HasValue)
         {
-            Ui.Stroke(g, bounds, radius, border.Value);
+            Ui.Stroke(g, bounds, radius, border.Value, 1f, Corners);
         }
 
         var iconSize = Icon == PeekIcon.None ? 0 : LogicalToDeviceUnits(IconLogicalSize);
@@ -160,7 +163,7 @@ public sealed class PeekButton : Button
                 || (Variant == PeekButtonVariant.WindowClose && hover)
                 ? Color.White
                 : theme.Accent;
-            Ui.FocusRing(g, bounds, focusColor, radius);
+            Ui.FocusRing(g, bounds, focusColor, radius, Corners);
         }
     }
 
@@ -168,7 +171,11 @@ public sealed class PeekButton : Button
     {
         if (!Enabled)
         {
-            return (theme.Control, theme.Muted, theme.Border);
+            // Icons on the header stay transparent when disabled; only real
+            // buttons fall back to the insensitive control surface.
+            return Variant is PeekButtonVariant.Ghost or PeekButtonVariant.WindowClose
+                ? (null, theme.Muted, null)
+                : (theme.Control, theme.Muted, theme.Border);
         }
 
         return Variant switch
@@ -206,8 +213,8 @@ public sealed class PeekButton : Button
                 Ui.RecordDot(g, Rectangle.Inflate(box, -inset, -inset), color);
                 break;
             case PeekIcon.Stop:
-                Ui.StopSquare(g, Rectangle.Inflate(box, -LogicalToDeviceUnits(3),
-                    -LogicalToDeviceUnits(3)), color);
+                Ui.StopSquare(g, Rectangle.Inflate(box, -LogicalToDeviceUnits(2),
+                    -LogicalToDeviceUnits(2)), color);
                 break;
             case PeekIcon.Menu:
                 Ui.MenuIcon(g, new Rectangle(
@@ -554,7 +561,8 @@ public sealed class PeekNumberBox : Control
         }
     }
 
-    private void Commit()
+    /// <summary>Applies text typed into the field to <see cref="Value"/>.</summary>
+    public void Commit()
     {
         if (int.TryParse(input.Text.Trim(), out var parsed))
         {
@@ -852,23 +860,32 @@ public sealed class PeekMenuRenderer : ToolStripProfessionalRenderer
 
     protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
     {
-        using var pen = new Pen(theme.BorderStrong);
-        e.Graphics.DrawRectangle(pen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+        var bounds = new Rectangle(0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+        Ui.Stroke(e.Graphics, bounds, Scale(e.ToolStrip, Ui.RadiusMenu), theme.BorderStrong);
     }
 
     protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
     {
         if (!e.Item.Selected || !e.Item.Enabled || e.Item is ToolStripSeparator) return;
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        // The item's own width can exceed the popup, so size the highlight to
+        // the dropdown itself; otherwise its right corners are clipped off.
         var bounds = new Rectangle(Logical(e, 4), Logical(e, 2),
-            e.Item.Width - Logical(e, 8), e.Item.Height - Logical(e, 4));
+            (e.ToolStrip?.Width ?? e.Item.Width) - Logical(e, 8), e.Item.Height - Logical(e, 4));
         Ui.Fill(e.Graphics, bounds, Logical(e, Ui.Radius), theme.ControlHover);
     }
 
     protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
     {
-        e.TextColor = e.Item.Enabled ? theme.Text : theme.Muted;
-        base.OnRenderItemText(e);
+        var color = e.Item.Enabled ? theme.Text : theme.Muted;
+        // The base renderer top-aligns the text inside the padded row, which
+        // reads high on the taller items; centre the line box instead.
+        var bounds = new Rectangle(
+            e.TextRectangle.X, 0, e.TextRectangle.Width, e.Item.Height);
+        TextRenderer.DrawText(e.Graphics, e.Text, e.TextFont, bounds, color,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter
+            | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine
+            | TextFormatFlags.NoPrefix);
     }
 
     protected override void OnRenderItemImage(ToolStripItemImageRenderEventArgs e)
@@ -883,7 +900,7 @@ public sealed class PeekMenuRenderer : ToolStripProfessionalRenderer
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         var box = new Rectangle(
             e.ImageRectangle.X + Logical(e, 3),
-            e.ImageRectangle.Y + (e.ImageRectangle.Height - Logical(e, 9)) / 2,
+            (e.Item.Height - Logical(e, 9)) / 2,
             Logical(e, 12),
             Logical(e, 9));
         Ui.Checkmark(e.Graphics, box, theme.Accent, Logical(e, 2) / 1.6f);
@@ -944,7 +961,8 @@ public static class Menus
     private static void Round(ToolStripDropDown menu)
     {
         var previous = menu.Region;
-        using (var path = Ui.RoundedRect(menu.ClientRectangle, 8))
+        var radius = (int)Math.Round(Ui.RadiusMenu * (menu.DeviceDpi / 96.0));
+        using (var path = Ui.RoundedRect(menu.ClientRectangle, radius))
         {
             menu.Region = new Region(path);
         }
@@ -957,7 +975,7 @@ public static class Menus
         {
             ForeColor = Theme.Current.Text,
             Font = Ui.Body(),
-            Padding = new Padding(12, 5, 14, 5),
+            Padding = new Padding(12, 7, 14, 7),
             Margin = Padding.Empty,
         };
 

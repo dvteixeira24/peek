@@ -3,6 +3,18 @@ using System.Drawing.Text;
 
 namespace Peek;
 
+/// <summary>Which corners of a rounded rectangle are actually rounded.</summary>
+[Flags]
+public enum Corners
+{
+    None = 0,
+    TopLeft = 1,
+    TopRight = 2,
+    BottomRight = 4,
+    BottomLeft = 8,
+    All = TopLeft | TopRight | BottomRight | BottomLeft,
+}
+
 /// <summary>
 /// Shared visual primitives: type scale, spacing and drawn iconography. Icons
 /// are authored paths so stroke weight and optical size stay consistent
@@ -12,8 +24,9 @@ public static class Ui
 {
     public const int Radius = 6;
     public const int RadiusSmall = 4;
+    public const int RadiusMenu = 8;
     public const int ControlHeight = 32;
-    public const int RowHeight = 34;
+    public const int RowHeight = 36;
 
     /// <summary>True while the last input came from the keyboard, so focus rings only show then.</summary>
     public static bool KeyboardCues { get; set; }
@@ -61,33 +74,77 @@ public static class Ui
     }
 
     public static GraphicsPath RoundedRect(Rectangle bounds, int radius)
+        => RoundedRect(bounds, radius, Corners.All);
+
+    /// <summary>
+    /// Builds the outline clockwise from the top edge, rounding only the
+    /// requested corners, so adjacent controls can share one pill.
+    /// </summary>
+    public static GraphicsPath RoundedRect(Rectangle bounds, int radius, Corners corners)
     {
         var path = new GraphicsPath();
-        if (radius <= 0)
+        var diameter = Math.Min(radius * 2, Math.Min(bounds.Width, bounds.Height));
+        if (radius <= 0 || corners == Corners.None || diameter < 2)
         {
             path.AddRectangle(bounds);
             return path;
         }
 
-        var diameter = Math.Min(radius * 2, Math.Min(bounds.Width, bounds.Height));
-        path.AddArc(bounds.X, bounds.Y, diameter, diameter, 180, 90);
-        path.AddArc(bounds.Right - diameter, bounds.Y, diameter, diameter, 270, 90);
-        path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
-        path.AddArc(bounds.X, bounds.Bottom - diameter, diameter, diameter, 90, 90);
+        var r = diameter / 2f;
+        var topLeft = corners.HasFlag(Corners.TopLeft);
+        var topRight = corners.HasFlag(Corners.TopRight);
+        var bottomRight = corners.HasFlag(Corners.BottomRight);
+        var bottomLeft = corners.HasFlag(Corners.BottomLeft);
+
+        if (topLeft)
+        {
+            path.AddArc(bounds.Left, bounds.Top, diameter, diameter, 180, 90);
+        }
+
+        path.AddLine(
+            bounds.Left + (topLeft ? r : 0), bounds.Top,
+            bounds.Right - (topRight ? r : 0), bounds.Top);
+        if (topRight)
+        {
+            path.AddArc(bounds.Right - diameter, bounds.Top, diameter, diameter, 270, 90);
+        }
+
+        path.AddLine(
+            bounds.Right, bounds.Top + (topRight ? r : 0),
+            bounds.Right, bounds.Bottom - (bottomRight ? r : 0));
+        if (bottomRight)
+        {
+            path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter,
+                diameter, diameter, 0, 90);
+        }
+
+        path.AddLine(
+            bounds.Right - (bottomRight ? r : 0), bounds.Bottom,
+            bounds.Left + (bottomLeft ? r : 0), bounds.Bottom);
+        if (bottomLeft)
+        {
+            path.AddArc(bounds.Left, bounds.Bottom - diameter, diameter, diameter, 90, 90);
+        }
+
+        path.AddLine(
+            bounds.Left, bounds.Bottom - (bottomLeft ? r : 0),
+            bounds.Left, bounds.Top + (topLeft ? r : 0));
         path.CloseFigure();
         return path;
     }
 
-    public static void Fill(Graphics g, Rectangle bounds, int radius, Color color)
+    public static void Fill(Graphics g, Rectangle bounds, int radius, Color color,
+        Corners corners = Corners.All)
     {
-        using var path = RoundedRect(bounds, radius);
+        using var path = RoundedRect(bounds, radius, corners);
         using var brush = new SolidBrush(color);
         g.FillPath(brush, path);
     }
 
-    public static void Stroke(Graphics g, Rectangle bounds, int radius, Color color, float weight = 1f)
+    public static void Stroke(Graphics g, Rectangle bounds, int radius, Color color,
+        float weight = 1f, Corners corners = Corners.All)
     {
-        using var path = RoundedRect(bounds, radius);
+        using var path = RoundedRect(bounds, radius, corners);
         using var pen = new Pen(color, weight);
         g.DrawPath(pen, path);
     }
@@ -149,10 +206,11 @@ public static class Ui
         g.FillPath(brush, path);
     }
 
-    public static void FocusRing(Graphics g, Rectangle bounds, Color color, int radius)
+    public static void FocusRing(Graphics g, Rectangle bounds, Color color, int radius,
+        Corners corners = Corners.All)
     {
         var ring = Rectangle.Inflate(bounds, -2, -2);
-        using var path = RoundedRect(ring, Math.Max(2, radius - 1));
+        using var path = RoundedRect(ring, Math.Max(2, radius - 1), corners);
         using var pen = new Pen(Color.FromArgb(210, color), 1f);
         g.DrawPath(pen, path);
     }
