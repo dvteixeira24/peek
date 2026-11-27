@@ -23,3 +23,8 @@ parts/
 prime/
 stage/
 *.snap
+
+# Windows port build output
+windows/**/bin/
+windows/**/obj/
+windows/dist/

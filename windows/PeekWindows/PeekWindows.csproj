@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Peek</RootNamespace>
+    <AssemblyName>peek</AssemblyName>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
+    <ApplicationIcon>peek.ico</ApplicationIcon>
+    <Version>1.5.1</Version>
+    <InformationalVersion>1.5.1-win</InformationalVersion>
+    <Product>Peek</Product>
+    <Description>Simple screen recorder with an easy to use interface</Description>
+    <Company>Peek contributors</Company>
+    <Copyright>Copyright (c) 2015-2024 Philipp Wolfer and contributors</Copyright>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+</Project>

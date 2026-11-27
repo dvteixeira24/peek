@@ -17,6 +17,7 @@ Simple screen recorder with an easy to use interface
 ## Contents
 
 - [About](#about)
+- [Windows port](#windows-port)
 - [Requirements](#requirements)
   - [Runtime](#runtime)
   - [Development](#development)
@@ -65,6 +66,14 @@ an area of the screen for creating GIF animations or silent WebM videos.
 
 Peek runs on X11 or inside a GNOME Shell Wayland session using XWayland.
 Support for more Wayland desktops might be added in the future (see FAQs below).
+
+## Windows port
+
+Peek also runs on Windows. A native port lives in the [windows](windows)
+folder: WinForms and .NET 8 instead of GTK, FFmpeg's `gdigrab` instead of
+`x11grab`, and the same workflow, defaults, settings and output formats. See
+[windows/README.md](windows/README.md) for build and usage instructions and the
+list of differences.
 
 
 ## Requirements
