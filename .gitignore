@@ -27,4 +27,13 @@ stage/
 # Windows port build output
 windows/**/bin/
 windows/**/obj/
+windows/**/publish/
 windows/dist/
+
+# Windows port editor and machine-specific leftovers
+windows/**/.vs/
+windows/**/.idea/
+windows/**/*.user
+windows/**/*.suo
+windows/**/*.DotSettings.user
+windows/**/*.log
