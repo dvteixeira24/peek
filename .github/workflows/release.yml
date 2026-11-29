@@ -1,0 +1,35 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish self-contained single file
+        run: >
+          dotnet publish windows/PeekWindows/PeekWindows.csproj -c Release -r win-x64
+          --self-contained true -p:PublishSingleFile=true -o windows/dist
+
+      - name: Zip executable
+        run: Compress-Archive -Path windows/dist/peek.exe -DestinationPath peek-win-x64.zip
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          gh release create "v1.5.1.${{ github.run_number }}"
+          peek-win-x64.zip
+          --title "Peek v1.5.1 build ${{ github.run_number }}"
+          --generate-notes
