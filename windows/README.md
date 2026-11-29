@@ -64,17 +64,28 @@ Menu entries:
 - **New window** — a second, independent Peek window
 - **Set window size** — set the capture area to an exact pixel size
 - **Preferences** — output format, framerate, downsampling, start delay,
-  mouse cursor capture, hotkey, theme, and what happens after saving
+  mouse cursor capture, shortcuts, start with Windows, theme, and what happens
+  after saving
 - **About Peek**
 
 The format button next to **Record** switches between GIF, APNG and WebM.
+
+Closing the window does not quit Peek: it keeps running in the notification
+area. Double-click the tray icon, choose **Show Peek**, or press the show-window
+shortcut (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> by default) to bring the
+window back, and use **Quit Peek** in the tray menu to exit.
+
+**Preferences** can also add Peek to the login items of the current user; it then
+starts hidden in the notification area, ready for its shortcuts. `peek.exe
+--minimized` starts it that way by hand.
 
 Settings are stored in `%APPDATA%\Peek\settings.json`, temporary recordings in
 `%LOCALAPPDATA%\Peek\cache`, the equivalents of the original GSettings schema
 and cache directory. The defaults match the original: GIF, 10 fps, no
 downsampling, three second start delay, mouse cursor captured, dark theme,
-<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd>, file name format
-`Peek %Y-%m-%d %H-%M`.
+<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> to start and stop,
+<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> to show the window, file name
+format `Peek %Y-%m-%d %H-%M`.
 
 ## Visual design
 
@@ -99,8 +110,8 @@ their frame follows the theme.
   in Explorer instead.
 - **Command line control** of a running instance (`-s`, `-p`, `-t`, D-Bus) is
   not implemented. Every window has its own recording; the global shortcut
-  toggles all open windows, like the original. `--version` and `--selftest`
-  exist.
+  toggles all open windows, like the original. `--version`, `--minimized`
+  (start in the notification area) and `--selftest` exist.
 - The window chrome is drawn by the port to look like the original header bar;
   dialogs use native Windows chrome.
 - gettext translations are not wired up yet; the interface is English.
@@ -113,6 +124,7 @@ their frame follows the theme.
 peek.exe --selftest
 peek.exe --selftest=apng
 peek.exe --selftest=webm
+peek.exe --selftest=startup
 ```
 
 Records a 320x200 area of the desktop for 2.5 seconds through the real capture
@@ -120,3 +132,6 @@ and post-processing pipeline, checks the file with `ffprobe` and exits with
 status 0 on success. The report is written to `%TEMP%\peek-selftest.log`. The
 test needs an interactive desktop session, so it is not suitable for a service
 style CI runner.
+
+`--selftest=startup` needs no desktop: it checks shortcut parsing and toggles the
+run-at-login registry entry, restoring it to its previous value.

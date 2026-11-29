@@ -17,6 +17,11 @@ internal static class Program
             return 0;
         }
 
+        if (args.Any(a => a == "--selftest=startup"))
+        {
+            return SelfTest.RunStartupCheck();
+        }
+
         if (args.Any(a => a == "--selftest" || a.StartsWith("--selftest=", StringComparison.Ordinal)))
         {
             return SelfTest.RunAsync(SelfTest.ParseFormat(args)).GetAwaiter().GetResult();
@@ -35,7 +40,20 @@ internal static class Program
         }
 
         HotkeyManager.Apply(Settings.Instance.KeybindingToggleRecording);
-        Application.Run(new MainForm());
+        HotkeyManager.ApplyShowWindow(Settings.Instance.KeybindingShowWindow);
+        HotkeyManager.ShowRequested += TrayIcon.ShowWindow;
+
+        var form = new MainForm();
+        if (args.Contains("--minimized", StringComparer.OrdinalIgnoreCase))
+        {
+            // Started by the login item: wait in the notification area.
+            Application.Run();
+        }
+        else
+        {
+            Application.Run(form);
+        }
+
         return 0;
     }
 }
@@ -55,6 +73,41 @@ internal static class SelfTest
             "webm" => OutputFormat.Webm,
             _ => OutputFormat.Gif,
         };
+    }
+
+    /// <summary>
+    /// Checks the non-visual startup pieces: shortcut parsing and the run-at-login
+    /// registry entry, which is restored to its previous state.
+    /// </summary>
+    public static int RunStartupCheck()
+    {
+        Utils.AttachConsole();
+        var failures = 0;
+
+        void Check(string name, bool ok)
+        {
+            Console.Out.WriteLine($"{(ok ? "ok" : "FAIL")}: {name}");
+            if (!ok)
+            {
+                failures++;
+            }
+        }
+
+        Check("parses Ctrl+Alt+P",
+            HotkeyManager.TryParse("Ctrl+Alt+P", out _, out var key) && key == Keys.P);
+        Check("rejects a bare key", !HotkeyManager.TryParse("P", out _, out _));
+        Check("rejects an unknown modifier", !HotkeyManager.TryParse("Hyper+P", out _, out _));
+
+        var previous = Autostart.Enabled;
+        Autostart.Enabled = true;
+        Check("enables run at login", Autostart.Enabled);
+        Autostart.Enabled = false;
+        Check("disables run at login", !Autostart.Enabled);
+        Autostart.Enabled = previous;
+        Check("restores run at login", Autostart.Enabled == previous);
+
+        Console.Out.WriteLine(failures == 0 ? "STARTUP CHECK PASSED" : "STARTUP CHECK FAILED");
+        return failures == 0 ? 0 : 1;
     }
 
     public static async Task<int> RunAsync(OutputFormat format)

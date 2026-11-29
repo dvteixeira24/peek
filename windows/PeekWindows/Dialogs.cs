@@ -74,7 +74,18 @@ public sealed class PreferencesForm : Form
                 settings.NotifyChanged();
                 ApplyTheme();
             }));
-        AddRow("Start / stop recording", BuildHotkeyEditor());
+        AddRow("Start / stop recording", BuildHotkeyEditor(
+            () => settings.KeybindingToggleRecording,
+            value => settings.KeybindingToggleRecording = value,
+            HotkeyManager.Apply));
+        AddRow("Show Peek window", BuildHotkeyEditor(
+            () => settings.KeybindingShowWindow,
+            value => settings.KeybindingShowWindow = value,
+            HotkeyManager.ApplyShowWindow));
+
+        AddSection("Startup");
+        AddRow(Check("Start Peek when I sign in", Autostart.Enabled, value =>
+            Autostart.Enabled = value));
 
         AddSection("Recording");
         AddRow("Output format", BuildFormatSelector());
@@ -158,7 +169,8 @@ public sealed class PreferencesForm : Form
         }
     }
 
-    private Control BuildHotkeyEditor()
+    private Control BuildHotkeyEditor(Func<string> read, Action<string> write,
+        Func<string, bool> apply)
     {
         var panel = new Panel
         {
@@ -177,17 +189,17 @@ public sealed class PreferencesForm : Form
         };
         change.Click += (_, _) =>
         {
-            using var dialog = new HotkeyDialog(settings.KeybindingToggleRecording);
+            using var dialog = new HotkeyDialog(read());
             if (dialog.ShowDialog(this) != DialogResult.OK) return;
-            settings.KeybindingToggleRecording = dialog.Accelerator ?? "";
-            if (!HotkeyManager.Apply(settings.KeybindingToggleRecording)
-                && !string.IsNullOrEmpty(settings.KeybindingToggleRecording))
+            var accelerator = dialog.Accelerator ?? "";
+            write(accelerator);
+            if (!apply(accelerator) && !string.IsNullOrEmpty(accelerator))
             {
                 MessageBox.Show(this, "This shortcut is already used by another application.",
                     "Peek", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
-            hotkeyValue.Value = DisplayHotkey(settings.KeybindingToggleRecording);
+            hotkeyValue.Value = DisplayHotkey(read());
             settings.NotifyChanged();
         };
 

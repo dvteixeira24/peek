@@ -54,6 +54,9 @@ public sealed class Settings
     // Global keybinding, e.g. "Ctrl+Alt+R"
     public string KeybindingToggleRecording { get; set; } = "Ctrl+Alt+R";
 
+    // Global keybinding that shows the window again, e.g. "Ctrl+Alt+P"
+    public string KeybindingShowWindow { get; set; } = "Ctrl+Alt+P";
+
     // Recording
     public OutputFormat OutputFormat { get; set; } = OutputFormat.Gif;
     public int StartDelay { get; set; } = 3;

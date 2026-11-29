@@ -3,27 +3,37 @@ using System.Runtime.InteropServices;
 namespace Peek;
 
 /// <summary>
-/// Registers the global "start/stop recording" shortcut, the Windows
-/// equivalent of libkeybinder in the GTK version.
+/// Registers the global "start/stop recording" and "show window" shortcuts,
+/// the Windows equivalent of libkeybinder in the GTK version.
 /// </summary>
 public static class HotkeyManager
 {
     private const int WmHotkey = 0x0312;
-    private const int HotkeyId = 0x50E;
+    private const int RecordingHotkeyId = 0x50E;
+    private const int ShowHotkeyId = 0x50F;
 
     private static readonly HotkeyWindow Window = new();
-    private static string? registered;
+    private static string? registeredRecording;
+    private static string? registeredShow;
 
     public static event Action? Pressed;
 
-    public static bool Apply(string accelerator)
+    public static event Action? ShowRequested;
+
+    public static bool Apply(string accelerator) =>
+        Apply(RecordingHotkeyId, ref registeredRecording, accelerator);
+
+    public static bool ApplyShowWindow(string accelerator) =>
+        Apply(ShowHotkeyId, ref registeredShow, accelerator);
+
+    private static bool Apply(int id, ref string? registered, string accelerator)
     {
         if (registered == accelerator)
         {
             return registered != null;
         }
 
-        Window.Unregister();
+        Window.Unregister(id);
         registered = null;
 
         if (string.IsNullOrWhiteSpace(accelerator))
@@ -36,7 +46,7 @@ public static class HotkeyManager
             return false;
         }
 
-        if (!Window.Register(modifiers, key))
+        if (!Window.Register(id, modifiers, key))
         {
             return false;
         }
@@ -98,25 +108,32 @@ public static class HotkeyManager
             CreateControl();
         }
 
-        public bool Register(uint modifiers, Keys key)
+        public bool Register(int id, uint modifiers, Keys key)
         {
-            return NativeMethods.RegisterHotKey(Handle, HotkeyId, modifiers, (uint)key);
+            return NativeMethods.RegisterHotKey(Handle, id, modifiers, (uint)key);
         }
 
-        public void Unregister()
+        public void Unregister(int id)
         {
             if (Handle != IntPtr.Zero)
             {
-                NativeMethods.UnregisterHotKey(Handle, HotkeyId);
+                NativeMethods.UnregisterHotKey(Handle, id);
             }
         }
 
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == WmHotkey && m.WParam.ToInt32() == HotkeyId)
+            if (m.Msg == WmHotkey)
             {
-                Pressed?.Invoke();
-                return;
+                switch (m.WParam.ToInt32())
+                {
+                    case RecordingHotkeyId:
+                        Pressed?.Invoke();
+                        return;
+                    case ShowHotkeyId:
+                        ShowRequested?.Invoke();
+                        return;
+                }
             }
 
             base.WndProc(ref m);

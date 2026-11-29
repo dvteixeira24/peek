@@ -11,6 +11,8 @@ APNG or WebM.
 
 - **Capture and encoding:** FFmpeg (`gdigrab`, GIF palette pipeline, VP9/WebM)
 - **Interface:** owner-drawn WinForms chrome, dark and light themes
+- **Desktop integration:** close to the notification area, start with Windows,
+  global shortcuts to record and to show the window
 - **Settings:** `%APPDATA%\Peek\settings.json`
 - **Version:** 1.5.1, following the last upstream release
 

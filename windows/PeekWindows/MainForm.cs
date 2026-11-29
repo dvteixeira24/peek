@@ -122,6 +122,7 @@ public sealed class MainForm : Form
 
         Settings.Changed += OnSettingsChanged;
         HotkeyManager.Pressed += ToggleRecording;
+        TrayIcon.Attach(this);
 
         Resize += (_, _) =>
         {
@@ -727,6 +728,24 @@ public sealed class MainForm : Form
 
     private void OnFormClosing(object? sender, FormClosingEventArgs e)
     {
+        SaveBounds();
+
+        // Closing hides the window instead of quitting; only the tray icon or
+        // Application.Exit() ends the process.
+        if (e.CloseReason == CloseReason.UserClosing && !TrayIcon.Quitting)
+        {
+            e.Cancel = true;
+            if (state is State.CountingDown or State.Recording)
+            {
+                recorder.Cancel();
+                LeaveRecordingUi();
+            }
+
+            Hide();
+            TrayIcon.NotifyHidden();
+            return;
+        }
+
         Settings.Changed -= OnSettingsChanged;
         HotkeyManager.Pressed -= ToggleRecording;
         clockTimer.Stop();
@@ -735,16 +754,18 @@ public sealed class MainForm : Form
         {
             recorder.Cancel();
         }
+    }
 
+    private void SaveBounds()
+    {
         var bounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
-        if (bounds.Width > 0 && bounds.Height > 0)
-        {
-            settings.WindowX = bounds.X;
-            settings.WindowY = bounds.Y;
-            settings.WindowWidth = bounds.Width;
-            settings.WindowHeight = bounds.Height;
-            settings.Save();
-        }
+        if (bounds.Width <= 0 || bounds.Height <= 0) return;
+
+        settings.WindowX = bounds.X;
+        settings.WindowY = bounds.Y;
+        settings.WindowWidth = bounds.Width;
+        settings.WindowHeight = bounds.Height;
+        settings.Save();
     }
 
     private void ShowFormatMenu()
