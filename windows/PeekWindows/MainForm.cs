@@ -531,6 +531,13 @@ public sealed class MainForm : Form
 
     private void ToggleRecording()
     {
+        // A hidden or minimized window has no visible capture area, so a
+        // recording started by the shortcut would capture something else.
+        if (state == State.Idle && (!Visible || WindowState == FormWindowState.Minimized))
+        {
+            return;
+        }
+
         switch (state)
         {
             case State.Idle:
